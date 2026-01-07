@@ -1,0 +1,13 @@
+# Ignorer tout le contenu généré
+/client/*
+/downloads/*
+
+# Conserver les dossiers vides (optionnel)
+!/client/.gitkeep
+!/downloads/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
