@@ -1,60 +1,103 @@
 """
 test.py
 ========
-Script de test autonome pour valider le système :
+Script principal.
 
-- Téléchargement GitHub (petit ZIP)
-- Téléchargement Google Drive (petit ZIP)
-- Extraction dans /client
-- Nettoyage automatique des ZIP
-- Déplacement d'un fichier simple (.conf)
+Rôle :
+- Lancer le téléchargement des fichiers (GitHub + Google Drive)
+- Lancer ensuite l'extraction des ZIP dans le dossier /client
+
+À exécuter avec :
+    python main.py
 """
 
-import os
-from downloads import download_github_release_files, download_gdrive_files
+from downloads import (
+    download_github_release_files,
+    download_s3_files
+)
 from decompile import extract_zips, move_files
+import os
 
 # =========================
-# TEST GITHUB
+# CONFIGURATION GITHUB
 # =========================
-# Repo public de test avec un petit ZIP
+
 GITHUB_OWNER = "KangerTechx"
 GITHUB_REPO = "wow-5.4.8"
 GITHUB_RELEASE_TAG = "client-mop-5.4.8"
 
+# Fichiers précis à récupérer dans la release
 GITHUB_FILES = [
     "wow-5.4.8.zip",
     "Config.wtf"
 ]
 
 # =========================
-# TEST GOOGLE DRIVE
+# CONFIGURATION AWS S3 (FICHIERS PUBLICS)
 # =========================
-# Google Drive public avec un petit ZIP
-GDRIVE_FILES = [
-    ("model.zip", "https://drive.google.com/uc?id=1M9s-UhdYS1AIwP3LD_QkBZiDHsErApb6&export=download"),
+
+# Format d'URL : https://{bucket}.s3.{region}.amazonaws.com/{nom_fichier}
+# Exemple : https://mon-bucket.s3.eu-west-1.amazonaws.com/expansion2.zip
+
+S3_BASE_URL = "https://s3.eu-north-1.amazonaws.com/wow-5.4.8" 
+
+# (nom_local, url_s3_publique)
+S3_FILES = [
+    ("expansion2.zip", f"{S3_BASE_URL}/expansion2.zip"),
+    ("sound.zip", f"{S3_BASE_URL}/sound.zip"),
+    ("texture.zip", f"{S3_BASE_URL}/texture.zip"),
+    ("world.zip", f"{S3_BASE_URL}/world.zip")
 ]
 
+
 # =========================
-# EXTRACTION
+# CONFIGURATION EXTRACTION
 # =========================
+
+# Où chaque ZIP doit être extrait DANS /client
 EXTRACT_STRUCTURE = {
-    "wow-5.4.8.zip": ".",
-    "model.zip": "wow-5.4.8/Data"
+    "wow-5.4.8.zip": ".",     # client/
+    "Wow.zip": "wow-5.4.8",    # client/wow-5.4.8/
+    "Wow-64.zip": "wow-5.4.8",    # client/wow-5.4.8/
+    "_Wow.zip": "wow-5.4.8",    # client/wow-5.4.8/
+    "_Wow-64.zip": "wow-5.4.8",    # client/wow-5.4.8/
+    "Interface.zip": "wow-5.4.8",    # client/wow-5.4.8/
+    "Data-Cache.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "Data-Interface.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "enUS.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "frFR.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "Data-1.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "Data-2.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "Data-3.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "expansion1.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "expansion2.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "expansion3.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "expansion4.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "model.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "sound.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "texture.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
+    "world.zip": "wow-5.4.8/Data",    # client/wow-5.4.8/Data
 }
 
 # =========================
-# DEPLACEMENT FICHIER SIMPLE
+# FICHIERS SIMPLES À DÉPLACER
 # =========================
+
 MOVE_FILES = {
     "Config.wtf": "wow-5.4.8/WTF"
 }
 
 
+# =========================
+# MAIN
+# =========================
 def main():
     os.makedirs("client", exist_ok=True)
 
-    print("🧪 TEST - Téléchargement GitHub")
+    # -------------------------
+    # Téléchargement GitHub
+    # -------------------------
+    print("🚀 Téléchargement depuis GitHub...")
     download_github_release_files(
         owner=GITHUB_OWNER,
         repo=GITHUB_REPO,
@@ -62,17 +105,30 @@ def main():
         files_list=GITHUB_FILES
     )
 
-    print("\n🧪 TEST - Téléchargement Google Drive")
-    download_gdrive_files(GDRIVE_FILES)
+    # -------------------------
+    # Téléchargement AWS S3
+    # -------------------------
+    print("\n🚀 Téléchargement depuis AWS S3...")
+    valid_s3_files = [(name, url) for name, url in S3_FILES if url]
+    if not valid_s3_files:
+        print("⚠️ Aucun fichier S3 valide, téléchargement ignoré.")
+    else:
+        download_s3_files(valid_s3_files)
 
-    print("\n🧪 TEST - Extraction")
+    # -------------------------
+    # Extraction
+    # -------------------------
+    print("\n📦 Extraction des fichiers...")
     extract_zips(EXTRACT_STRUCTURE, cleanup=True)
 
-    print("\n🧪 TEST - Déplacement fichier simple")
+    # -------------------------
+    # Déplacement fichiers simples
+    # -------------------------
+    print("\n📁 Déplacement des fichiers de configuration...")
     move_files(MOVE_FILES)
 
-    print("\n✅ TEST TERMINÉ")
-    print("Vérifiez le dossier ./client :")
+    print("\n✅ Installation terminée avec succès.")
+    print("Vérifiez le dossier ./client")
 
 
 if __name__ == "__main__":

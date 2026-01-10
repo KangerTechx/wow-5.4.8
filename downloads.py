@@ -1,7 +1,7 @@
 """
 downloads.py
 ==============
-Gestion des téléchargements GitHub & Google Drive
+Gestion des téléchargements GitHub & AWS S3
 avec barre de progression.
 """
 
@@ -9,7 +9,6 @@ import os
 import requests
 from urllib.parse import urlparse, parse_qs
 from tqdm import tqdm
-import gdown
 
 # =========================
 # DOSSIER DOWNLOADS
@@ -72,33 +71,26 @@ def download_github_release_files(owner, repo, release_tag, files_list):
 
 
 # =========================
-# GOOGLE DRIVE (FIABLE)
+# AWS S3 (FICHIERS PUBLICS)
 # =========================
-def download_gdrive_files(files):
+def download_s3_files(files):
     """
-    Téléchargement Google Drive sécurisé via gdown
-    (aucun fichier HTML, aucun zip corrompu)
+    Téléchargement depuis AWS S3 avec barre de progression
+    (pour fichiers publics via URL HTTPS)
+    
+    Args:
+        files: Liste de tuples (nom_local, url_s3_publique)
     """
-    for local_name, link_or_id in files:
-        if not link_or_id:
+    for local_name, s3_url in files:
+        if not s3_url:
             continue
 
         dest = os.path.join(DOWNLOADS_DIR, local_name)
-        print(f"⬇️ Téléchargement Google Drive : {local_name}")
+        print(f"⬇️ Téléchargement AWS S3 : {local_name}")
 
         try:
-            gdown.download(
-                url=link_or_id,
-                output=dest,
-                quiet=False,
-                fuzzy=True
-            )
+            _download_file(s3_url, dest)
         except Exception as e:
             raise RuntimeError(
-                f"❌ Échec téléchargement Google Drive pour {local_name}\n{e}"
-            )
-
-        if not os.path.exists(dest) or os.path.getsize(dest) < 1024:
-            raise RuntimeError(
-                f"❌ Fichier Google Drive invalide ou incomplet : {local_name}"
+                f"❌ Échec téléchargement AWS S3 pour {local_name}\n{e}"
             )

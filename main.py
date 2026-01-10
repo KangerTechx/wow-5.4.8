@@ -13,7 +13,7 @@ Rôle :
 
 from downloads import (
     download_github_release_files,
-    download_gdrive_files
+    download_s3_files
 )
 from decompile import extract_zips, move_files
 import os
@@ -41,23 +41,28 @@ GITHUB_FILES = [
     "Data-1.zip",
     "Data-2.zip",
     "Data-3.zip",
+    "expansion1.zip",
     "expansion3.zip",
+    "expansion4.zip",
+    "model.zip"
     "Config.wtf"
 ]
 
 # =========================
-# CONFIGURATION GOOGLE DRIVE
+# CONFIGURATION AWS S3 (FICHIERS PUBLICS)
 # =========================
 
-# (nom_local, lien_partage_google_drive)
-GDRIVE_FILES = [
-    ("expansion1.zip", "https://drive.google.com/uc?id=1YhqqJZkTN15J7RGll-6_N01EyZhmxjCX&export=download"),
-    ("expansion2.zip", "https://drive.google.com/uc?id=1izfVUEHkniBb276C9LhsMCLAHafgr5jQ&export=download"),
-    ("expansion4.zip", "https://drive.google.com/uc?id=1jaMgOaTFKx0xqdp04efa68kqDOl2rmfh&export=download"),
-    ("model.zip", "https://drive.google.com/uc?id=1M9s-UhdYS1AIwP3LD_QkBZiDHsErApb6&export=download"),
-    ("sound.zip", "https://drive.google.com/uc?id=1mNH9LYM79t_cq_pQLRs531MrXwbf0zcZ&export=download"),
-    ("texture.zip", "https://drive.google.com/uc?id=1Z19VWMxvpDSgPZp8ll7FHDvp7MiEsBoh&export=download"),
-    ("world.zip", "https://drive.google.com/uc?id=1hxBAkIU-sBSgGIxL5XuTKrA5Oi3f-VHq&export=download")
+# Format d'URL : https://{bucket}.s3.{region}.amazonaws.com/{nom_fichier}
+# Exemple : https://mon-bucket.s3.eu-west-1.amazonaws.com/expansion2.zip
+
+S3_BASE_URL = "https://s3.eu-north-1.amazonaws.com/wow-5.4.8" 
+
+# (nom_local, url_s3_publique)
+S3_FILES = [
+    ("expansion2.zip", f"{S3_BASE_URL}/expansion2.zip"),
+    ("sound.zip", f"{S3_BASE_URL}/sound.zip"),
+    ("texture.zip", f"{S3_BASE_URL}/texture.zip"),
+    ("world.zip", f"{S3_BASE_URL}/world.zip")
 ]
 
 
@@ -117,14 +122,14 @@ def main():
     )
 
     # -------------------------
-    # Téléchargement Google Drive
+    # Téléchargement AWS S3
     # -------------------------
-    print("\n🚀 Téléchargement depuis Google Drive...")
-    valid_gdrive_files = [(name, url) for name, url in GDRIVE_FILES if url]
-    if not valid_gdrive_files:
-        print("⚠️ Aucun lien Google Drive valide, téléchargement ignoré.")
+    print("\n🚀 Téléchargement depuis AWS S3...")
+    valid_s3_files = [(name, url) for name, url in S3_FILES if url]
+    if not valid_s3_files:
+        print("⚠️ Aucun fichier S3 valide, téléchargement ignoré.")
     else:
-        download_gdrive_files(valid_gdrive_files)
+        download_s3_files(valid_s3_files)
 
     # -------------------------
     # Extraction
