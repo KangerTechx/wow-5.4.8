@@ -44,7 +44,7 @@ GITHUB_FILES = [
     "expansion1.zip",
     "expansion3.zip",
     "expansion4.zip",
-    "model.zip"
+    "model.zip",
     "Config.wtf"
 ]
 
